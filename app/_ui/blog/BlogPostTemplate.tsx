@@ -18,13 +18,12 @@ import { ShareBar } from "./ShareBar";
 import { HeroBgImage } from "../HeroBgImage";
 import { DEFAULT_HERO_BG } from "../../_lib/hero-images";
 import {
-  formatBlogDate,
   getBlogBodyHtml,
   getReadingTime,
   getRelatedPosts,
   type BlogPostMeta,
 } from "../../_lib/blog";
-import { CalendarIcon, ClockIcon, TagIcon } from "../icons";
+import { ClockIcon, TagIcon } from "../icons";
 import { BreadcrumbSchema } from "../BreadcrumbSchema";
 import { BlogPostingSchema } from "./BlogPostingSchema";
 import { BlogTopicLinks } from "./BlogTopicLinks";
@@ -97,10 +96,6 @@ export function BlogPostTemplate({
             <h1 className="h-display mt-3 max-w-3xl !text-white">{post.title}</h1>
 
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium text-white/70">
-              <span className="flex items-center gap-1.5">
-                <CalendarIcon size={15} />
-                {formatBlogDate(post.publishedAt)}
-              </span>
               <span className="flex items-center gap-1.5">
                 <ClockIcon size={15} />
                 {readingTime} min read
@@ -175,10 +170,6 @@ export function BlogPostTemplate({
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-[color:var(--color-brand-gray-muted)]">Category</dt>
                     <dd className="font-semibold text-[color:var(--color-foreground)]">{post.category}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-[color:var(--color-brand-gray-muted)]">Published</dt>
-                    <dd className="font-semibold text-[color:var(--color-foreground)]">{formatBlogDate(post.publishedAt)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-[color:var(--color-brand-gray-muted)]">Read Time</dt>

@@ -9,8 +9,7 @@ import Image from "next/image";
 import { imageUnoptimized } from "@/lib/cms/media";
 import Link from "next/link";
 import type { BlogPostMeta } from "../../_lib/blog";
-import { formatBlogDate } from "../../_lib/blog";
-import { ArrowRightIcon, CalendarIcon, TagIcon } from "../icons";
+import { ArrowRightIcon, TagIcon } from "../icons";
 
 export function BlogCard({
   post,
@@ -53,10 +52,6 @@ export function BlogCard({
       </div>
 
       <div className={`flex flex-1 flex-col p-6 ${featured ? "lg:p-8 lg:justify-center" : ""}`}>
-        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--color-brand-gray-muted)]">
-          <CalendarIcon size={13} />
-          {formatBlogDate(post.publishedAt)}
-        </span>
         <h3
           className={`mt-3 font-bold leading-snug text-[color:var(--color-foreground)] transition-colors group-hover:text-[color:var(--color-brand-blue)] ${
             featured ? "text-2xl lg:text-3xl" : "text-lg"

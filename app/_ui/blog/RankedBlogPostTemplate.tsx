@@ -14,9 +14,9 @@ import { ReadingProgressBar } from "./ReadingProgressBar"
 import { ShareBar } from "./ShareBar"
 import { HeroBgImage } from "../HeroBgImage"
 import { DEFAULT_HERO_BG } from "../../_lib/hero-images"
-import { formatBlogDate, getBlogPost, getReadingTime } from "../../_lib/blog"
+import { getBlogPost, getReadingTime } from "../../_lib/blog"
 import { rankedPostToMeta } from "../../_lib/ranked-blog"
-import { CalendarIcon, ClockIcon, TagIcon } from "../icons"
+import { ClockIcon, TagIcon } from "../icons"
 import type { BlogPostData } from "@/lib/ranked/types"
 import { BreadcrumbSchema } from "../BreadcrumbSchema"
 import { BlogPostingSchema } from "./BlogPostingSchema"
@@ -114,10 +114,6 @@ export function RankedBlogPostTemplate({ post }: { post: BlogPostData }) {
 
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium text-white/70">
               <span className="flex items-center gap-1.5">
-                <CalendarIcon size={15} />
-                {formatBlogDate(meta.publishedAt)}
-              </span>
-              <span className="flex items-center gap-1.5">
                 <ClockIcon size={15} />
                 {readingTime} min read
               </span>
@@ -199,10 +195,6 @@ export function RankedBlogPostTemplate({ post }: { post: BlogPostData }) {
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-[color:var(--color-brand-gray-muted)]">Category</dt>
                     <dd className="font-semibold text-[color:var(--color-foreground)]">{meta.category}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-[color:var(--color-brand-gray-muted)]">Published</dt>
-                    <dd className="font-semibold text-[color:var(--color-foreground)]">{formatBlogDate(meta.publishedAt)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-[color:var(--color-brand-gray-muted)]">Read Time</dt>
