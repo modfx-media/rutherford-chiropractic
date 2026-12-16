@@ -34,6 +34,12 @@ const COMMITTED_COVER_FILES: Record<string, string> = {
     "/images/blog/covers/choosing-pain-management-in-murfreesboro-after-failed-back-surgery.png",
   "questioning-your-back-pain-relief-plan-in-murfreesboro-tn":
     "/images/blog/covers/questioning-your-back-pain-relief-plan-in-murfreesboro-tn.jpg",
+  "non-drug-chronic-pain-relief-in-murfreesboro-7-day-movement-plan":
+    "/images/blog/covers/non-drug-chronic-pain-relief-in-murfreesboro-7-day-movement-plan.png",
+  "chronic-pain-in-murfreesboro-how-to-talk-to-your-doctor-about-treatment":
+    "/images/blog/covers/chronic-pain-in-murfreesboro-how-to-talk-to-your-doctor-about-treatment.jpeg",
+  "chiropractic-care-for-chronic-pain-in-murfreesboro-what-to-expect":
+    "/images/blog/covers/chiropractic-care-for-chronic-pain-in-murfreesboro-what-to-expect.jpg",
 }
 
 export const COMMITTED_COVER_SLUGS: readonly string[] = Object.keys(COMMITTED_COVER_FILES)
@@ -45,6 +51,12 @@ export const COMMITTED_COVER_ALTS: Record<string, string> = {
     "Anatomical illustration of a spine with lower-back pain highlighted",
   "questioning-your-back-pain-relief-plan-in-murfreesboro-tn":
     "Man sitting on a sofa, holding his lower back",
+  "non-drug-chronic-pain-relief-in-murfreesboro-7-day-movement-plan":
+    "7-Day Home Pain Relief Plan",
+  "chronic-pain-in-murfreesboro-how-to-talk-to-your-doctor-about-treatment":
+    "Talking to Your Doctor About Chronic Pain",
+  "chiropractic-care-for-chronic-pain-in-murfreesboro-what-to-expect":
+    "Woman with low back pain carrying a grocery bag",
 }
 
 export function committedCoverUrl(slug?: string): string | null {
