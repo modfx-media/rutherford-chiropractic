@@ -3,7 +3,6 @@ import config from "@payload-config";
 import { ORIGIN } from "@/app/_lib/content-map";
 import { cachedCmsRead, CMS_TAG } from "./cache";
 import { cmsPath, publicPath } from "./path";
-import { withCMS } from "./safe";
 
 export type SitemapOverride = {
   exclude: boolean;
@@ -40,20 +39,24 @@ const readSitemapRows = cachedCmsRead(
   [CMS_TAG, `${CMS_TAG}:pages`, `${CMS_TAG}:posts`],
 );
 
+/**
+ * CMS noindex and sitemap-exclusion rules. Strict: throws when the database read
+ * fails so the sitemap never caches a version that drops these rules.
+ */
 export async function getSitemapOverrides(): Promise<Map<string, SitemapOverride>> {
-  if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) return new Map();
-  return withCMS(async () => {
-    const map = new Map<string, SitemapOverride>();
-    for (const doc of await readSitemapRows()) {
-      const path = publicPath(cmsPath(doc.path));
-      if (!path) continue;
-      const url = path === "/" ? `${ORIGIN}/` : `${ORIGIN}${path}`;
-      const stamp = doc.updatedAt || doc.sourceUpdatedAt;
-      map.set(url, {
-        exclude: Boolean(doc.noIndex || doc.excludeFromSitemap),
-        lastModified: stamp ? new Date(stamp) : undefined,
-      });
-    }
-    return map;
-  }, new Map());
+  if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) {
+    throw new Error("CMS database is not configured");
+  }
+  const map = new Map<string, SitemapOverride>();
+  for (const doc of await readSitemapRows()) {
+    const path = publicPath(cmsPath(doc.path));
+    if (!path) continue;
+    const url = path === "/" ? `${ORIGIN}/` : `${ORIGIN}${path}`;
+    const stamp = doc.updatedAt || doc.sourceUpdatedAt;
+    map.set(url, {
+      exclude: Boolean(doc.noIndex || doc.excludeFromSitemap),
+      lastModified: stamp ? new Date(stamp) : undefined,
+    });
+  }
+  return map;
 }

@@ -4,7 +4,6 @@ import { getPayload } from "payload";
 import { cachedCmsRead, CMS_TAG } from "./cache";
 import { featuredImageForDoc } from "./media";
 import { publicPath } from "./path";
-import { withCMS } from "./safe";
 import type { RoutedDoc } from "./types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -104,22 +103,26 @@ export async function fetchPublishedCmsPosts(): Promise<BlogPostMeta[]> {
   return docs.map((doc) => cmsPostToMeta(doc)).filter((post): post is BlogPostMeta => Boolean(post));
 }
 
+/**
+ * CMS post URLs for the sitemap. Strict: throws when the database read fails so
+ * the sitemap route never caches a list that is missing CMS posts.
+ */
 export async function publishedCmsSitemapEntries(): Promise<
   Array<{ url: string; lastModified?: Date }>
 > {
-  if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) return [];
-  return withCMS(async () => {
-    const docs = await readPublishedPosts();
-    const { ORIGIN } = await import("@/app/_lib/content-map");
-    const entries: Array<{ url: string; lastModified?: Date }> = [];
-    for (const doc of docs) {
-      if (doc.noIndex || doc.excludeFromSitemap) continue;
-      const path = publicPath(doc.path);
-      if (!path) continue;
-      const url = path === "/" ? `${ORIGIN}/` : `${ORIGIN}${path}`;
-      const stamp = doc.updatedAt || doc.sourceUpdatedAt || doc.publishedAt;
-      entries.push({ url, lastModified: stamp ? new Date(stamp) : undefined });
-    }
-    return entries;
-  }, []);
+  if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) {
+    throw new Error("CMS database is not configured");
+  }
+  const docs = await readPublishedPosts();
+  const { ORIGIN } = await import("@/app/_lib/content-map");
+  const entries: Array<{ url: string; lastModified?: Date }> = [];
+  for (const doc of docs) {
+    if (doc.noIndex || doc.excludeFromSitemap) continue;
+    const path = publicPath(doc.path);
+    if (!path) continue;
+    const url = path === "/" ? `${ORIGIN}/` : `${ORIGIN}${path}`;
+    const stamp = doc.updatedAt || doc.sourceUpdatedAt || doc.publishedAt;
+    entries.push({ url, lastModified: stamp ? new Date(stamp) : undefined });
+  }
+  return entries;
 }

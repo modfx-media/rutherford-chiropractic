@@ -24,7 +24,7 @@ type PageProps = { params: Promise<{ slug: string }> };
 
 async function withRankedCover(routed: RoutedContent): Promise<RoutedContent> {
   if (featuredImageForDoc(routed.doc)) return routed;
-  const cover = await rankedCoverFor(routed.doc.slug || "", routed.doc.title || "").catch(() => null);
+  const cover = await rankedCoverFor(routed.doc.slug || "", routed.doc.title || "");
   if (!cover) return routed;
   return { ...routed, doc: { ...routed.doc, featuredImage: cover } };
 }

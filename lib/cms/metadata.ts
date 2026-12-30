@@ -19,6 +19,8 @@ export async function metadataWithCMS(
     }
   })();
 
+  // A failed lookup falls back to the designed metadata through withCMS, which
+  // keeps that fallback render out of the ISR cache.
   const doc = await withCMS(
     () => queryPublishedMetaByPath(cmsPath(path) ?? path),
     null,

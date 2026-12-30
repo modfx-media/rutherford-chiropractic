@@ -78,6 +78,12 @@ export async function articleBodyHtml(doc: RoutedDoc): Promise<string | undefine
       const html = await lexicalToHtml(lexical);
       if (html) return html;
     } catch (error) {
+      // A stored HTML body is a complete substitute. Without one, rethrow so the
+      // failure is not cached as an article with a missing body.
+      const storedBody =
+        (typeof doc.bodyHtml === "string" && doc.bodyHtml.trim()) ||
+        (isRecord(doc.content) && typeof doc.content.bodyHtml === "string" && doc.content.bodyHtml.trim());
+      if (!storedBody) throw error;
       console.error("[cms] lexical", error);
     }
   }

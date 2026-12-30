@@ -2,7 +2,7 @@ import { getAllBlogPosts, type BlogPostMeta } from './blog'
 import { fetchPublishedCmsPosts, mergeCmsPosts } from '@/lib/cms/posts'
 import { withCMS } from '@/lib/cms/safe'
 import { COMMITTED_COVER_ALTS, committedCoverUrl } from '@/lib/ranked/config'
-import { getPublishedBlogPosts, type BlogPostData } from '@/lib/ranked/posts'
+import { getPublishedBlogPosts, withRankedFallback, type BlogPostData } from '@/lib/ranked/posts'
 
 function categoryFromTitle(title: string): string {
   const t = title.toLowerCase()
@@ -46,7 +46,8 @@ export async function rankedCoverFor(
 ): Promise<BlogPostMeta['featuredImage']> {
   const local = new Set(getAllBlogPosts().map((post) => post.slug))
   const titleKey = title.toLowerCase().replace(/[^a-z0-9]+/g, '')
-  const posts = await getPublishedBlogPosts()
+  // A Ranked failure falls back to no cover without caching that fallback.
+  const posts = await withRankedFallback(() => getPublishedBlogPosts(), [])
   const match = posts.find((post) => {
     if (local.has(post.slug) || !post.coverImage) return false
     const sameTitle = titleKey && post.title.toLowerCase().replace(/[^a-z0-9]+/g, '') === titleKey
@@ -63,6 +64,12 @@ export async function rankedCoverFor(
 
 export async function getPublishedBlogIndexPosts(): Promise<BlogPostMeta[]> {
   const local = getAllBlogPosts()
+  // A Ranked or CMS failure falls back to the compiled posts without caching
+  // that shorter list, so the last good index keeps being served.
+  return withRankedFallback(() => buildBlogIndexPosts(local), local)
+}
+
+async function buildBlogIndexPosts(local: BlogPostMeta[]): Promise<BlogPostMeta[]> {
   const published = await getPublishedBlogPosts()
   const localBySlug = new Map(local.map((p) => [p.slug, p]))
 
@@ -95,7 +102,9 @@ export async function getPublishedBlogIndexPosts(): Promise<BlogPostMeta[]> {
   }
 
   const hardcoded = posts.sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
-  if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) return hardcoded
+  if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) {
+    throw new Error('CMS database is not configured')
+  }
 
   return withCMS(async () => {
     const cmsPosts = await fetchPublishedCmsPosts()

@@ -10,6 +10,9 @@ import {
 
 const RANKED_BASE = 'https://app.ranked.ai/api/v1'
 
+/** Ranked is given 10 seconds per request. A hung request must fail, not stall the render. */
+const RANKED_TIMEOUT_MS = 10000
+
 function rankedConfig() {
   return {
     apiKey: process.env.RANKED_API_KEY,
@@ -41,8 +44,11 @@ async function rankedGet<T>(path: string): Promise<T> {
   const { apiKey } = rankedConfig()
   if (!apiKey) throw new Error('RANKED_API_KEY is not set')
 
+  // Throws on network errors, timeouts, non-OK responses and unreadable bodies.
+  // Callers on public pages decide whether to fall back; nothing here returns [].
   const res = await fetch(`${RANKED_BASE}${path}`, {
     headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(RANKED_TIMEOUT_MS),
     next: { revalidate: 300, tags: [RANKED_CACHE_TAG] },
   })
 
@@ -51,16 +57,23 @@ async function rankedGet<T>(path: string): Promise<T> {
     throw new Error(`Ranked API ${res.status} ${path}: ${text.slice(0, 200)}`)
   }
 
-  return res.json() as Promise<T>
+  return (await res.json()) as T
+}
+
+/** A 200 response without a data array is a failed read, not an empty calendar. */
+function pageOf<T>(data: unknown, path: string): T[] {
+  if (!Array.isArray(data)) throw new Error(`Ranked API returned no data array for ${path}`)
+  return data as T[]
 }
 
 export async function listRankedProjects(): Promise<RankedProject[]> {
-  if (!hasRankedApiKey()) return []
+  if (!hasRankedApiKey()) throw new Error('RANKED_API_KEY is not set')
 
   const items: RankedProject[] = []
   for (let offset = 0; offset < 500; offset += 50) {
-    const json = await rankedGet<RankedProjectsResponse>(`/projects?limit=50&offset=${offset}`)
-    const page = Array.isArray(json.data) ? json.data : []
+    const path = `/projects?limit=50&offset=${offset}`
+    const json = await rankedGet<RankedProjectsResponse>(path)
+    const page = pageOf<RankedProject>(json.data, path)
     items.push(...page)
     if (page.length < 50) break
   }
@@ -69,15 +82,14 @@ export async function listRankedProjects(): Promise<RankedProject[]> {
 
 export async function listRankedContent(projectId?: string, limit = 50): Promise<RankedContentListItem[]> {
   const id = thisProjectId(projectId)
-  if (!id) return []
+  if (!id) throw new Error('RANKED_PROJECT_ID is not set for this site')
 
   const items: RankedContentListItem[] = []
   const pageSize = Math.min(limit, 50)
   for (let offset = 0; offset < 1000; offset += pageSize) {
-    const json = await rankedGet<RankedListResponse>(
-      `/projects/${id}/content?limit=${pageSize}&offset=${offset}`,
-    )
-    const page = Array.isArray(json.data) ? json.data : []
+    const path = `/projects/${id}/content?limit=${pageSize}&offset=${offset}`
+    const json = await rankedGet<RankedListResponse>(path)
+    const page = pageOf<RankedContentListItem>(json.data, path)
     items.push(...page)
     if (page.length < pageSize) break
   }
@@ -87,10 +99,12 @@ export async function listRankedContent(projectId?: string, limit = 50): Promise
 export async function getRankedContentDetail(
   contentId: string,
   projectId?: string,
-): Promise<RankedContentDetail | null> {
+): Promise<RankedContentDetail> {
   const id = thisProjectId(projectId)
-  if (!id) return null
+  if (!id) throw new Error('RANKED_PROJECT_ID is not set for this site')
 
-  const json = await rankedGet<RankedDetailResponse>(`/projects/${id}/content/${contentId}`)
-  return json.data ?? null
+  const path = `/projects/${id}/content/${contentId}`
+  const json = await rankedGet<RankedDetailResponse>(path)
+  if (!json.data) throw new Error(`Ranked API returned no detail for ${path}`)
+  return json.data
 }

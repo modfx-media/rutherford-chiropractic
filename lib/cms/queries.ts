@@ -34,7 +34,7 @@ async function findRoutedContent(path: string, draft: boolean): Promise<RoutedCo
   return null;
 }
 
-/** Published-only, no request-time APIs. Shared by every public render and metadata call. */
+/** Published-only, no request-time APIs. Throws on database errors so failures are never cached. */
 const readPublishedRoutedContent = cachedCmsRead(
   "routed-content-published",
   (path: string) => findRoutedContent(path, false),
@@ -45,13 +45,23 @@ function hasDatabase(): boolean {
   return Boolean(process.env.DATABASE_URL && process.env.PAYLOAD_SECRET);
 }
 
+/**
+ * Strict published lookup. Returns null only when the query succeeded and no
+ * document exists. Throws when the database is unreachable or unconfigured, so a
+ * CMS-only route can tell "not found" apart from "lookup failed".
+ */
 export async function queryRoutedContentByPath(rawPath: string): Promise<RoutedContent | null> {
-  if (!hasDatabase()) return null;
-  return withCMS(async () => {
-    const path = cmsPath(rawPath);
-    if (!path) return null;
-    return readPublishedRoutedContent(path);
-  }, null);
+  const path = cmsPath(rawPath);
+  if (!path) return null;
+  if (!hasDatabase()) throw new Error("CMS database is not configured");
+  return readPublishedRoutedContent(path);
+}
+
+/** Same lookup with the designed fallback (null) for pages that render without the CMS. */
+export async function queryRoutedContentByPathOrFallback(
+  rawPath: string,
+): Promise<RoutedContent | null> {
+  return withCMS(() => queryRoutedContentByPath(rawPath), null);
 }
 
 /** Draft-preview read. Only the `/next/draft` route calls this, never a public page. */
@@ -70,7 +80,7 @@ export async function queryPublishedMetaByPath(rawPath: string): Promise<RoutedD
 }
 
 /**
- * Published article for a public slug.
+ * Published article for a public slug. Throws when a lookup fails.
  * Checks the stored path first (`/blog/:slug` on the blog route, `/:slug` on the root route),
  * then the other prefix so a CMS `path` still resolves.
  */

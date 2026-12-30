@@ -10,6 +10,8 @@ import {
   slugFromTitle,
 } from './html-to-post'
 import { getLocalBlogPosts } from './local-posts'
+import { connection } from 'next/server'
+import { isProductionBuild } from '@/lib/cms/safe'
 import { calendarBelongsToThisSite, isThisSiteArticle, projectBelongsToThisSite } from './this-site'
 import type { BlogPostData, RankedContentDetail, RankedContentListItem } from './types'
 
@@ -43,6 +45,12 @@ function uniqueSlug(title: string, contentId: string, taken: Set<string>): strin
   return `${base}-${i}`
 }
 
+/**
+ * Live Ranked posts. Returns [] only when Ranked is not configured for this site
+ * or the calendar is deliberately refused. Throws on any Ranked or Google Docs
+ * read failure, and when a live article has no readable body, so a partial or
+ * empty list is never cached. Callers on public pages use `withRankedFallback`.
+ */
 export async function getLiveRankedBlogPosts(
   projectId?: string,
   opts: { generateCovers?: boolean; generateForSlug?: string } = {},
@@ -55,8 +63,8 @@ export async function getLiveRankedBlogPosts(
     return []
   }
 
-  try {
-    const projects = await listRankedProjects().catch(() => [])
+  {
+    const projects = await listRankedProjects()
     const project = projects.find((p) => p.id === id)
     if (project && !projectBelongsToThisSite(project)) {
       console.error('[ranked] RANKED_PROJECT_ID is not this site — refusing other client calendar')
@@ -75,25 +83,18 @@ export async function getLiveRankedBlogPosts(
     const reservedCovers = new Set(local.map((p) => p.coverImage))
     const resolved = await Promise.all(
       candidates.map(async (item) => {
-        let detail: RankedContentDetail | null = null
-        try {
-          detail = await getRankedContentDetail(item.id, id)
-        } catch (err) {
-          console.error(`[ranked] detail failed for ${item.id}`, err)
+        // A failed detail or Google Doc read throws and fails the whole list.
+        const detail = await getRankedContentDetail(item.id, id)
+        const html = await resolveArticleHtml(item, detail)
+        if (!html) {
+          throw new Error(`[ranked] live article ${item.id} (${item.title}) has no readable body`)
         }
-        try {
-          const html = await resolveArticleHtml(item, detail)
-          if (!html) return null
-          const title = (detail ?? item).title
-          if (!isThisSiteArticle(title, html)) {
-            console.error(`[ranked] skipping other-market article: ${title}`)
-            return null
-          }
-          return { source: detail ?? item, html }
-        } catch (err) {
-          console.error(`[ranked] article HTML failed for ${item.id}`, err)
+        const title = detail.title
+        if (!isThisSiteArticle(title, html)) {
+          console.error(`[ranked] skipping other-market article: ${title}`)
           return null
         }
+        return { source: detail, html }
       }),
     )
 
@@ -133,9 +134,6 @@ export async function getLiveRankedBlogPosts(
       taken.add(slug)
     }
     return posts
-  } catch (err) {
-    console.error('[ranked] failed to load content calendar', err)
-    return []
   }
 }
 
@@ -162,4 +160,20 @@ export async function getPublishedBlogSlugs(): Promise<string[]> {
   const local = new Set(getLocalBlogPosts().map((p) => p.slug))
   const ranked = await getLiveRankedBlogPosts()
   return ranked.filter((p) => !local.has(p.slug)).map((p) => p.slug)
+}
+
+/**
+ * Run a Ranked-backed read for a public page. On failure, fall back without
+ * caching the fallback: at runtime the render becomes dynamic through
+ * `connection()`, so ISR regeneration fails and the last good page is kept.
+ * During `next build` the fallback is returned so the build still succeeds.
+ */
+export async function withRankedFallback<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read()
+  } catch (err) {
+    console.error('[ranked] read failed, serving fallback', err)
+    if (!isProductionBuild()) await connection()
+    return fallback
+  }
 }

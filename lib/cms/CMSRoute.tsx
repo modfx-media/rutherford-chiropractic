@@ -1,5 +1,5 @@
 import { cmsPath } from "./path";
-import { queryRoutedContentByPath } from "./queries";
+import { queryRoutedContentByPathOrFallback } from "./queries";
 import { RenderRoutedContent } from "./RenderRoutedContent";
 
 /** `/blog/[slug]` renders the CMS article itself so the response stays 200. */
@@ -19,7 +19,7 @@ export async function CMSRoute({
   path: string;
   children: React.ReactNode;
 }) {
-  const routed = await queryRoutedContentByPath(path);
+  const routed = await queryRoutedContentByPathOrFallback(path);
 
   // Post URLs are rendered by /[slug] and /blog/[slug]. Overlaying them here
   // painted the article twice and skipped the Ranked cover fallback.
