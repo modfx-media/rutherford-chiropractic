@@ -5,6 +5,7 @@ import { buildAreasWeServe } from "../../_lib/pseo/areas-we-serve";
 import { UtilityHero } from "../../_ui/utility/UtilityHero";
 import { Reveal } from "../../_ui/motion/primitives";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /areas-we-serve/
 // Directory of indexable condition × neighborhood pages, grouped by city.
@@ -27,7 +28,7 @@ export async function generateMetadata() {
   return metadataWithCMS("/areas-we-serve/", fallbackMetadata);
 }
 
-export default function Page() {
+function PageContent() {
   const cityGroups = buildAreasWeServe();
 
   return (
@@ -64,5 +65,15 @@ export default function Page() {
         </div>
       </section>
     </main>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/areas-we-serve/">
+      <PageContent />
+    </CMSRoute>
   );
 }

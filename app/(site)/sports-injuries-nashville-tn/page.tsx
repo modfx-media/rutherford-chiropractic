@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { getLocationPage } from "../../_lib/locations";
 import { LocationPageTemplate } from "../../_ui/locations/LocationPageTemplate";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /sports-injuries-nashville-tn/
 // Category: location-landing (Location landing page)
@@ -12,12 +13,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/sports-injuries-nashville-tn/");
 }
 
-export default function Page() {
+function PageContent() {
   const data = getLocationPage("sports-injuries-nashville-tn")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/sports-injuries-nashville-tn/")} />
       <LocationPageTemplate data={data} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/sports-injuries-nashville-tn/">
+      <PageContent />
+    </CMSRoute>
   );
 }

@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /neck-pain-after-car-accident-needs-chiropractor/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/neck-pain-after-car-accident-needs-chiropractor/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("neck-pain-after-car-accident-needs-chiropractor")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/neck-pain-after-car-accident-needs-chiropractor/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/neck-pain-after-car-accident-needs-chiropractor/">
+      <PageContent />
+    </CMSRoute>
   );
 }

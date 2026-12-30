@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { connection } from "next/server";
+import { isProductionBuild } from "./cms/safe";
 import {
   fallbackGoogleReviews,
   googleReviewsMeta,
@@ -11,6 +13,9 @@ const PLACE_ID =
 
 const FIELD_MASK =
   "id,displayName,rating,userRatingCount,googleMapsUri,reviews";
+
+/** Places is given 5 seconds. A hung request must fail, not stall the render. */
+const PLACES_TIMEOUT_MS = 5000;
 
 type PlacesReview = {
   rating?: number;
@@ -47,9 +52,15 @@ function emptyResult(
   };
 }
 
-async function fetchPlaceDetails(): Promise<PlaceDetails | null> {
+/**
+ * Live Places read. Throws on a missing key, timeout, network error, non-OK
+ * response or a response without the listing name, so only a successful
+ * response is stored in the fetch cache (3 days).
+ */
+async function fetchPlaceDetails(): Promise<PlaceDetails> {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
-  if (!apiKey || !PLACE_ID) return null;
+  if (!apiKey) throw new Error("GOOGLE_PLACES_API_KEY is not set");
+  if (!PLACE_ID) throw new Error("GOOGLE_PLACE_ID is not set");
 
   const res = await fetch(
     `https://places.googleapis.com/v1/places/${encodeURIComponent(PLACE_ID)}`,
@@ -58,12 +69,17 @@ async function fetchPlaceDetails(): Promise<PlaceDetails | null> {
         "X-Goog-Api-Key": apiKey,
         "X-Goog-FieldMask": FIELD_MASK,
       },
+      signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
       next: { revalidate: 259200, tags: ["google-reviews"] },
     },
   );
 
-  if (!res.ok) return null;
-  return (await res.json()) as PlaceDetails;
+  if (!res.ok) throw new Error(`Google Places responded ${res.status}`);
+  const place = (await res.json()) as PlaceDetails;
+  if (!place || typeof place !== "object" || typeof place.displayName?.text !== "string") {
+    throw new Error("Google Places response is missing the listing name");
+  }
+  return place;
 }
 
 function toDisplayedReviews(reviews: PlacesReview[] | undefined): GoogleReview[] {
@@ -87,8 +103,18 @@ export const getDisplayedGoogleReviews = cache(async (): Promise<{
   reviews: GoogleReview[];
   meta: GoogleReviewsMeta;
 }> => {
-  const place = await fetchPlaceDetails();
-  if (!place) return emptyResult();
+  let place: PlaceDetails;
+  try {
+    place = await fetchPlaceDetails();
+  } catch (error) {
+    // Never cache the fallback reviews or counts. At runtime the fallback render
+    // is dynamic (connection), so ISR regeneration fails and the last good page
+    // with live reviews keeps being served. The build returns the fallback so a
+    // build without Places still succeeds.
+    console.error("[reviews]", error);
+    if (!isProductionBuild()) await connection();
+    return emptyResult();
+  }
 
   if (!isThisClinic(place.displayName?.text)) {
     return emptyResult();

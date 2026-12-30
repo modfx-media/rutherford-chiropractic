@@ -26,6 +26,11 @@ function extractDocBody(html: string): string | null {
   return inner
 }
 
+/**
+ * Google Doc export. Returns null only when the URL is not a Google Doc.
+ * Throws on timeout, network errors and non-OK responses so a failed export is
+ * never treated as an article with no body.
+ */
 export async function fetchGoogleDocHtml(url: string | null | undefined): Promise<string | null> {
   const id = googleDocIdFromUrl(url)
   if (!id) return null
@@ -34,12 +39,12 @@ export async function fetchGoogleDocHtml(url: string | null | undefined): Promis
   const res = await fetch(exportUrl, {
     headers: { Accept: 'text/html' },
     redirect: 'follow',
+    signal: AbortSignal.timeout(10000),
     next: { revalidate: 300, tags: [RANKED_CACHE_TAG] },
   })
 
   if (!res.ok) {
-    console.error(`[ranked] Google Doc export ${res.status} for ${id}`)
-    return null
+    throw new Error(`Google Doc export ${res.status} for ${id}`)
   }
 
   const html = await res.text()

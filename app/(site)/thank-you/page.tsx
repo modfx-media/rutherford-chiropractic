@@ -4,6 +4,7 @@ import Script from "next/script";
 import { ORIGIN } from "../../_lib/content-map";
 import { CheckIcon, PhoneIcon } from "../../_ui/icons";
 import { businessInfo } from "../../_ui/nav";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // The contact form (GoHighLevel) redirects the parent window here after a
 // successful submit. Keep this URL stable: /thank-you/
@@ -34,7 +35,7 @@ const STEPS = [
   },
 ];
 
-export default function ThankYouPage() {
+function PageContent() {
   return (
     <main>
       <Script id="google-ads-lead-conversion" strategy="afterInteractive">
@@ -123,5 +124,15 @@ export default function ThankYouPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/thank-you/">
+      <PageContent />
+    </CMSRoute>
   );
 }

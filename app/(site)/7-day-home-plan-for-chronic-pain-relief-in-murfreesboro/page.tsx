@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /7-day-home-plan-for-chronic-pain-relief-in-murfreesboro/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/7-day-home-plan-for-chronic-pain-relief-in-murfreesboro/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("7-day-home-plan-for-chronic-pain-relief-in-murfreesboro")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/7-day-home-plan-for-chronic-pain-relief-in-murfreesboro/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/7-day-home-plan-for-chronic-pain-relief-in-murfreesboro/">
+      <PageContent />
+    </CMSRoute>
   );
 }

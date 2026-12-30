@@ -4,6 +4,7 @@ import { JsonLdBlocks } from "../../../../_lib/JsonLdBlocks";
 import { buildPseoContent, pseoMetadata, pseoJsonLd, enforcePseoIndexing, getAllPseoParams, type PseoPageParams } from "../../../../_lib/pseo/content";
 import { PseoPageTemplate } from "../../../../_ui/pseo/PseoPageTemplate";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /{condition}/{city}/ (URL has no `(pseo)` segment — see
 // route-groups.md; the parens folder is purely organizational so these
@@ -22,6 +23,7 @@ import { metadataWithCMS } from "@/lib/cms/metadata";
 // curated-list constraint is enforced at the routing layer, not just in
 // content.ts.
 export const dynamicParams = false;
+export const revalidate = 3600;
 
 type RouteParams = { slug: string; city: string };
 
@@ -61,9 +63,9 @@ export default async function Page({
   if (!content) notFound();
 
   return (
-    <>
+    <CMSRoute path={`/${resolved.condition}/${resolved.city}/`}>
       <JsonLdBlocks blocks={pseoJsonLd(content)} />
       <PseoPageTemplate content={content} />
-    </>
+    </CMSRoute>
   );
 }

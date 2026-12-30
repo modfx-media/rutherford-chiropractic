@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /chronic-pain-warning-signs-when-to-seek-imaging/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/chronic-pain-warning-signs-when-to-seek-imaging/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("chronic-pain-warning-signs-when-to-seek-imaging")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/chronic-pain-warning-signs-when-to-seek-imaging/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/chronic-pain-warning-signs-when-to-seek-imaging/">
+      <PageContent />
+    </CMSRoute>
   );
 }

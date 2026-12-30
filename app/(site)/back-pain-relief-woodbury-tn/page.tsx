@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { getLocationPage } from "../../_lib/locations";
 import { LocationPageTemplate } from "../../_ui/locations/LocationPageTemplate";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /back-pain-relief-woodbury-tn/
 // Category: location-landing (Location landing page)
@@ -12,12 +13,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/back-pain-relief-woodbury-tn/");
 }
 
-export default function Page() {
+function PageContent() {
   const data = getLocationPage("back-pain-relief-woodbury-tn")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/back-pain-relief-woodbury-tn/")} />
       <LocationPageTemplate data={data} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/back-pain-relief-woodbury-tn/">
+      <PageContent />
+    </CMSRoute>
   );
 }

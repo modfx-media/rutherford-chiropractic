@@ -12,12 +12,13 @@ import { ReviewsSection } from "../_ui/home/ReviewsSection";
 import { FinancingOptions } from "../_ui/FinancingOptions";
 import { LocationMap } from "../_ui/home/LocationMap";
 import { metadataWithCMS, withHomeFallback } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 export async function generateMetadata() {
   return withHomeFallback(await metadataWithCMS("/"));
 }
 
-export default function Page() {
+function PageContent() {
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/")} />
@@ -42,3 +43,12 @@ export default function Page() {
   );
 }
 
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/">
+      <PageContent />
+    </CMSRoute>
+  );
+}

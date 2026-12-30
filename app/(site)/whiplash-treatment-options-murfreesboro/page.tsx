@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /whiplash-treatment-options-murfreesboro/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/whiplash-treatment-options-murfreesboro/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("whiplash-treatment-options-murfreesboro")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/whiplash-treatment-options-murfreesboro/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/whiplash-treatment-options-murfreesboro/">
+      <PageContent />
+    </CMSRoute>
   );
 }

@@ -1,5 +1,6 @@
 import { convertLexicalToHTMLAsync } from "@payloadcms/richtext-lexical/html-async";
 import { getPayload, type PayloadRequest } from "payload";
+import { cachedCmsRead, CMS_TAG } from "./cache";
 import type { RoutedDoc } from "./types";
 import { sanitizeArticleHtml } from "./sanitize-html";
 
@@ -33,17 +34,31 @@ export function lexicalFromDoc(doc: RoutedDoc): unknown {
 
 type PopulateArgs = { id: number | string; collectionSlug: string };
 
+const readMediaDoc = cachedCmsRead(
+  "media-doc",
+  async (collectionSlug: string, id: number | string) => {
+    const payload = await getPayload({ config: (await import("@payload-config")).default });
+    return payload.findByID({
+      collection: collectionSlug as "media",
+      id,
+      depth: 0,
+      overrideAccess: true,
+    });
+  },
+  [CMS_TAG, `${CMS_TAG}:media`],
+);
+
 async function populateMedia(args: PopulateArgs, req?: PayloadRequest) {
-  const payload =
-    req?.payload ??
-    (await getPayload({ config: (await import("@payload-config")).default }));
-  return payload.findByID({
-    collection: args.collectionSlug as "media",
-    id: args.id,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
+  if (req) {
+    return req.payload.findByID({
+      collection: args.collectionSlug as "media",
+      id: args.id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
+  }
+  return readMediaDoc(args.collectionSlug, args.id);
 }
 
 export async function lexicalToHtml(value: unknown, req?: PayloadRequest): Promise<string> {
@@ -63,6 +78,12 @@ export async function articleBodyHtml(doc: RoutedDoc): Promise<string | undefine
       const html = await lexicalToHtml(lexical);
       if (html) return html;
     } catch (error) {
+      // A stored HTML body is a complete substitute. Without one, rethrow so the
+      // failure is not cached as an article with a missing body.
+      const storedBody =
+        (typeof doc.bodyHtml === "string" && doc.bodyHtml.trim()) ||
+        (isRecord(doc.content) && typeof doc.content.bodyHtml === "string" && doc.content.bodyHtml.trim());
+      if (!storedBody) throw error;
       console.error("[cms] lexical", error);
     }
   }

@@ -6,8 +6,9 @@ import { getCustomPseoContent } from "./_lib/pseo/city-content";
 import { getPublishedBlogSlugs } from "@/lib/ranked/posts";
 import { publishedCmsSitemapEntries } from "@/lib/cms/posts";
 import { getSitemapOverrides } from "@/lib/cms/sitemap";
+import { isProductionBuild } from "@/lib/cms/safe";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 /**
  * Single indexable sitemap at `/sitemap.xml`.
@@ -70,16 +71,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const rankedSlugs = await getPublishedBlogSlugs().catch(() => [])
+  const designed = [...migrated, ...conditions, ...pseo, ...areasWeServe]
+
+  // Strict reads. At runtime a failed Ranked or CMS read throws, the sitemap
+  // regeneration fails, and Next keeps serving the previous complete sitemap.
+  // Only `next build` may fall back to the designed URL list, so a build with an
+  // unreachable database still succeeds.
+  let rankedSlugs: string[]
+  let cmsPosts: Awaited<ReturnType<typeof publishedCmsSitemapEntries>>
+  let overrides: Awaited<ReturnType<typeof getSitemapOverrides>>
+  try {
+    rankedSlugs = await getPublishedBlogSlugs()
+    cmsPosts = await publishedCmsSitemapEntries()
+    overrides = await getSitemapOverrides()
+  } catch (error) {
+    if (!isProductionBuild()) throw error
+    console.error("[sitemap] read failed during build, using the designed URL list", error)
+    return designed
+  }
+
   const ranked = rankedSlugs.map((slug) => ({
     url: `${ORIGIN}/${slug}/`,
     changeFrequency: "weekly" as const,
     priority: 0.6,
   }))
 
-  const entries = [...migrated, ...conditions, ...pseo, ...areasWeServe, ...ranked]
+  const entries = [...designed, ...ranked]
   const seen = new Set(entries.map((entry) => entry.url))
-  const cmsPosts = await publishedCmsSitemapEntries()
   for (const post of cmsPosts) {
     if (seen.has(post.url)) continue
     seen.add(post.url)
@@ -90,7 +108,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })
   }
-  const overrides = await getSitemapOverrides()
 
   return entries.flatMap((entry) => {
     const override = overrides.get(entry.url)

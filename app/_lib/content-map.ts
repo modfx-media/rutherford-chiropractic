@@ -97,6 +97,7 @@ export function metadataFor(path: string): Metadata {
   return meta;
 }
 
+/** A route with no scraped entry renders without JSON-LD instead of throwing. */
 export function jsonLdFor(path: string): JsonLd[] {
-  return getRoute(path).meta?.jsonLd ?? [];
+  return byPath.get(path)?.meta?.jsonLd ?? [];
 }

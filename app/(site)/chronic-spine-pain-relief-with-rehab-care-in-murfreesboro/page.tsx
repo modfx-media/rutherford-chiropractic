@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /chronic-spine-pain-relief-with-rehab-care-in-murfreesboro/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/chronic-spine-pain-relief-with-rehab-care-in-murfreesboro/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("chronic-spine-pain-relief-with-rehab-care-in-murfreesboro")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/chronic-spine-pain-relief-with-rehab-care-in-murfreesboro/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/chronic-spine-pain-relief-with-rehab-care-in-murfreesboro/">
+      <PageContent />
+    </CMSRoute>
   );
 }
