@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /how-neuropathy-affects-your-sleep/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/how-neuropathy-affects-your-sleep/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("how-neuropathy-affects-your-sleep")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/how-neuropathy-affects-your-sleep/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/how-neuropathy-affects-your-sleep/">
+      <PageContent />
+    </CMSRoute>
   );
 }

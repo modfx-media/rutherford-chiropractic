@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /why-your-pain-moves-around-one-day-its-your-back-the-next-its-your-leg/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/why-your-pain-moves-around-one-day-its-your-back-the-next-its-your-leg/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("why-your-pain-moves-around-one-day-its-your-back-the-next-its-your-leg")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/why-your-pain-moves-around-one-day-its-your-back-the-next-its-your-leg/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/why-your-pain-moves-around-one-day-its-your-back-the-next-its-your-leg/">
+      <PageContent />
+    </CMSRoute>
   );
 }

@@ -1,6 +1,7 @@
 import type { BlogPostMeta } from "@/app/_lib/blog";
 import config from "@payload-config";
 import { getPayload } from "payload";
+import { cachedCmsRead, CMS_TAG } from "./cache";
 import { featuredImageForDoc } from "./media";
 import { publicPath } from "./path";
 import { withCMS } from "./safe";
@@ -42,19 +43,24 @@ export function cmsPostToMeta(doc: RoutedDoc): BlogPostMeta | null {
   };
 }
 
-async function findPublishedPosts(): Promise<RoutedDoc[]> {
-  const payload = await getPayload({ config });
-  const result = await payload.find({
-    collection: "posts",
-    where: { _status: { equals: "published" } },
-    sort: "-publishedAt",
-    depth: 1,
-    limit: 1000,
-    pagination: false,
-    overrideAccess: false,
-  });
-  return result.docs as RoutedDoc[];
-}
+/** Cached published posts. Throws on DB errors so the cache never stores a failure. */
+const readPublishedPosts = cachedCmsRead(
+  "published-posts",
+  async (): Promise<RoutedDoc[]> => {
+    const payload = await getPayload({ config });
+    const result = await payload.find({
+      collection: "posts",
+      where: { _status: { equals: "published" } },
+      sort: "-publishedAt",
+      depth: 1,
+      limit: 1000,
+      pagination: false,
+      overrideAccess: false,
+    });
+    return result.docs as RoutedDoc[];
+  },
+  [CMS_TAG, `${CMS_TAG}:posts`],
+);
 
 function postKey(path: string): string {
   const trimmed = path.replace(/\/+$/, "") || "/";
@@ -94,7 +100,7 @@ export function mergeCmsPosts(cmsPosts: BlogPostMeta[], hardcoded: BlogPostMeta[
 
 /** Published Payload posts for the blog index. Throws if the database is down. */
 export async function fetchPublishedCmsPosts(): Promise<BlogPostMeta[]> {
-  const docs = await findPublishedPosts();
+  const docs = await readPublishedPosts();
   return docs.map((doc) => cmsPostToMeta(doc)).filter((post): post is BlogPostMeta => Boolean(post));
 }
 
@@ -103,7 +109,7 @@ export async function publishedCmsSitemapEntries(): Promise<
 > {
   if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) return [];
   return withCMS(async () => {
-    const docs = await findPublishedPosts();
+    const docs = await readPublishedPosts();
     const { ORIGIN } = await import("@/app/_lib/content-map");
     const entries: Array<{ url: string; lastModified?: Date }> = [];
     for (const doc of docs) {

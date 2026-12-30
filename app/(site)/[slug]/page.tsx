@@ -4,6 +4,7 @@ import { RankedBlogPostTemplate } from "../../_ui/blog/RankedBlogPostTemplate";
 import { metadataWithCMS } from "@/lib/cms/metadata";
 import { queryArticleBySlug, queryRoutedContentByPath } from "@/lib/cms/queries";
 import { RenderRoutedContent } from "@/lib/cms/RenderRoutedContent";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 import { getPublishedBlogPost } from "@/lib/ranked/posts";
 import { rankedCoverFor } from "../../_lib/ranked-blog";
 import { featuredImageForDoc } from "@/lib/cms/media";
@@ -13,7 +14,11 @@ import { withAbsoluteMeta } from "../../_lib/seo/absolute-meta";
 import type { RoutedContent } from "@/lib/cms/types";
 
 export const dynamicParams = true;
-export const revalidate = 300;
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return [];
+}
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -57,8 +62,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  * When the doc is stored at `/:slug`, this page renders it. The layout does
  * not paint posts again.
  */
-export default async function CmsRootArticlePage({ params }: PageProps) {
-  const { slug } = await params;
+async function CmsRootArticleContent({ slug }: { slug: string }) {
   if (!slug || slug.includes(".")) notFound();
 
   const exact = await queryRoutedContentByPath(`/${slug}`);
@@ -79,4 +83,13 @@ export default async function CmsRootArticlePage({ params }: PageProps) {
   }
 
   notFound();
+}
+
+export default async function CmsRootArticlePage({ params }: PageProps) {
+  const { slug } = await params;
+  return (
+    <CMSRoute path={`/${slug}`}>
+      <CmsRootArticleContent slug={slug} />
+    </CMSRoute>
+  );
 }

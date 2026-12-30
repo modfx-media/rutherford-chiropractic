@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /first-spinal-decompression-visit/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/first-spinal-decompression-visit/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("first-spinal-decompression-visit")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/first-spinal-decompression-visit/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/first-spinal-decompression-visit/">
+      <PageContent />
+    </CMSRoute>
   );
 }

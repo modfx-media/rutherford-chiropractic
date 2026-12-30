@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /back-pain-chiropractor-murfreesboro-tn/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/back-pain-chiropractor-murfreesboro-tn/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("back-pain-chiropractor-murfreesboro-tn")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/back-pain-chiropractor-murfreesboro-tn/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/back-pain-chiropractor-murfreesboro-tn/">
+      <PageContent />
+    </CMSRoute>
   );
 }

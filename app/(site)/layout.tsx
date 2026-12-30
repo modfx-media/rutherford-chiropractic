@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { headers } from "next/headers";
 import { Inter, Playfair_Display } from "next/font/google";
 import "../globals.css";
 import { Header } from "../_ui/Header";
@@ -9,7 +8,6 @@ import { BusinessSchema } from "../_ui/BusinessSchema";
 import { StickyBookBanner } from "../_ui/StickyBookBanner";
 import { ORIGIN, DEFAULT_OG_IMAGE } from "../_lib/content-map";
 import { HOME_DESCRIPTION, HOME_TITLE } from "../_lib/home-meta";
-import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -47,14 +45,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function SiteLayout({
+export default function SiteLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headerList = await headers();
-  const pathname = headerList.get("x-pathname") ?? "/";
-
   return (
     <html
       lang="en"
@@ -138,7 +133,7 @@ export default async function SiteLayout({
         </noscript>
         <BusinessSchema />
         <Header />
-        <CMSRoute path={pathname}>{children}</CMSRoute>
+        {children}
         <Footer />
         <StickyBookBanner />
         <Script id="knock-knock-widget" strategy="lazyOnload">

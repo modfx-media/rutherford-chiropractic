@@ -5,9 +5,10 @@ import { CONDITIONS } from "../../_lib/conditions";
 import { UtilityHero } from "../../_ui/utility/UtilityHero";
 import { Reveal } from "../../_ui/motion/primitives";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 
-export const revalidate = 300;
+export const revalidate = 3600;
 // Route: /sitemap/
 // A human-readable directory of the site, grouped by section — the HTML
 // counterpart to the machine-readable `/sitemap.xml` (see `app/sitemap.ts`).
@@ -39,7 +40,7 @@ function section(category: RouteEntry["category"]): RouteEntry[] {
   return ROUTES.filter((r) => r.category === category);
 }
 
-export default function Page() {
+function PageContent() {
   const mainPages = [...section("home"), ...section("utility"), ...section("other")];
   const services = section("core-service");
   const locations = section("location-landing");
@@ -145,5 +146,13 @@ function RouteList({ routes }: { routes: RouteEntry[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+export default function Page() {
+  return (
+    <CMSRoute path="/sitemap/">
+      <PageContent />
+    </CMSRoute>
   );
 }

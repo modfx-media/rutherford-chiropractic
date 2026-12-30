@@ -11,10 +11,13 @@ import type { RoutedContent } from "@/lib/cms/types"
 import { resolveIndexableTitle } from "../../../_lib/seo/page-titles"
 import { withAbsoluteMeta } from "../../../_lib/seo/absolute-meta"
 
-// Empty generateStaticParams plus draftMode() prerendered this route as a
-// static 500 for every slug. Render on demand so a post appears the day it
-// is scheduled, without a redeploy.
-export const dynamic = "force-dynamic"
+// Articles are cached on demand (ISR) and expired by the CMS "cms" tag, so a
+// post appears when it is published without a redeploy.
+export const revalidate = 3600
+
+export function generateStaticParams() {
+  return []
+}
 
 type PageProps = { params: Promise<{ slug: string }> }
 

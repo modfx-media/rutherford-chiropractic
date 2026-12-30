@@ -7,7 +7,7 @@ import { getPublishedBlogSlugs } from "@/lib/ranked/posts";
 import { publishedCmsSitemapEntries } from "@/lib/cms/posts";
 import { getSitemapOverrides } from "@/lib/cms/sitemap";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 /**
  * Single indexable sitemap at `/sitemap.xml`.

@@ -3,6 +3,7 @@ import { JsonLdBlocks } from "../../_lib/JsonLdBlocks";
 import { BlogPostTemplate } from "../../_ui/blog/BlogPostTemplate";
 import { getBlogPost } from "../../_lib/blog";
 import { metadataWithCMS } from "@/lib/cms/metadata";
+import { CMSRoute } from "@/lib/cms/CMSRoute";
 
 // Route: /restless-nights-how-neuropathy-leg-pain-disrupts-sleep-what-you-can-do-about-it-9/
 // Category: blog-post (Blog post)
@@ -13,12 +14,22 @@ export async function generateMetadata() {
   return metadataWithCMS("/restless-nights-how-neuropathy-leg-pain-disrupts-sleep-what-you-can-do-about-it-9/");
 }
 
-export default function Page() {
+function PageContent() {
   const post = getBlogPost("restless-nights-how-neuropathy-leg-pain-disrupts-sleep-what-you-can-do-about-it-9")!;
   return (
     <>
       <JsonLdBlocks blocks={jsonLdFor("/restless-nights-how-neuropathy-leg-pain-disrupts-sleep-what-you-can-do-about-it-9/")} />
       <BlogPostTemplate post={post} />
     </>
+  );
+}
+
+export const revalidate = 3600;
+
+export default function Page() {
+  return (
+    <CMSRoute path="/restless-nights-how-neuropathy-leg-pain-disrupts-sleep-what-you-can-do-about-it-9/">
+      <PageContent />
+    </CMSRoute>
   );
 }
