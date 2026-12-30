@@ -1,9 +1,23 @@
 import type { CollectionConfig } from "payload";
+import { revalidateCmsCollection } from "@/lib/cms/revalidate";
 
 export const Media: CollectionConfig = {
   slug: "media",
   access: {
     read: () => true,
+  },
+  hooks: {
+    afterChange: [
+      ({ doc, context }) => {
+        revalidateCmsCollection("media", [], context);
+        return doc;
+      },
+    ],
+    afterDelete: [
+      ({ context }) => {
+        revalidateCmsCollection("media", [], context);
+      },
+    ],
   },
   fields: [
     {

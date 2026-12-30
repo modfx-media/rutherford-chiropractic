@@ -1,12 +1,23 @@
 import type { GlobalConfig } from "payload";
+import { revalidateCmsGlobal } from "../lib/cms/revalidate";
 
 const navItemFields = [
   { name: "label", type: "text" as const },
   { name: "href", type: "text" as const },
 ];
 
+const globalRevalidation = {
+  afterChange: [
+    ({ doc, context }: { doc: unknown; context: Record<string, unknown> }) => {
+      revalidateCmsGlobal(context);
+      return doc;
+    },
+  ],
+};
+
 export const Header: GlobalConfig = {
   slug: "header",
+  hooks: globalRevalidation,
   fields: [
     {
       name: "logo",
@@ -30,6 +41,7 @@ export const Header: GlobalConfig = {
 
 export const Footer: GlobalConfig = {
   slug: "footer",
+  hooks: globalRevalidation,
   fields: [
     {
       name: "logo",
@@ -50,6 +62,7 @@ export const Footer: GlobalConfig = {
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
+  hooks: globalRevalidation,
   fields: [
     { name: "siteName", type: "text" },
     { name: "tagline", type: "textarea" },

@@ -4,6 +4,7 @@ import { cmsPath } from "@/lib/cms/path";
 import { previewFromPath } from "@/lib/cms/preview";
 import { mediaUrl, publicImageSrc } from "@/lib/cms/media";
 import { lexicalHasContent, lexicalToHtml } from "@/lib/cms/richtext";
+import { revalidateCmsCollection } from "@/lib/cms/revalidate";
 
 const draftVersions = {
   drafts: {
@@ -140,6 +141,17 @@ export const Pages: CollectionConfig = {
           data.path = data.slug === "home" ? "/" : cmsPath(`/${data.slug}`);
         }
         return data;
+      },
+    ],
+    afterChange: [
+      ({ doc, previousDoc, context }) => {
+        revalidateCmsCollection("pages", [doc, previousDoc], context);
+        return doc;
+      },
+    ],
+    afterDelete: [
+      ({ doc, context }) => {
+        revalidateCmsCollection("pages", [doc], context);
       },
     ],
   },
@@ -414,6 +426,17 @@ export const Posts: CollectionConfig = {
           height: typeof existing.height === "number" && existing.height > 0 ? existing.height : 630,
         };
         return data;
+      },
+    ],
+    afterChange: [
+      ({ doc, previousDoc, context }) => {
+        revalidateCmsCollection("posts", [doc, previousDoc], context);
+        return doc;
+      },
+    ],
+    afterDelete: [
+      ({ doc, context }) => {
+        revalidateCmsCollection("posts", [doc], context);
       },
     ],
   },
